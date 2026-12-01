@@ -117,6 +117,7 @@ button:disabled{cursor:default;opacity:.7}
       </div>
       <div class="row">
         <div class="seg" role="group" aria-label="Time of day" id="segTime"></div>
+        <div class="seg" role="group" aria-label="Photo angle" id="segAngle"></div>
         <button class="btn" id="btnAp" type="button" hidden>Put Asian Paints colours on our photo</button>
         <button class="btn" id="btnPin" type="button">Pin to compare</button>
         <button class="btn primary" id="btnSave" type="button">Add to shortlist</button>
@@ -172,22 +173,27 @@ const SCHEMES=[
 const OPTS={
  view:[["both","Both houses"],["a","House A"],["b","House B"],["ap","Asian Paints proposal"]],
  time:[["day","Day"],["night","Night"]],
+ angle:[["photo","Original photo"],["straight","Straight view"]],
  ceil:[["teak","Dark teak"],["border","Same as borders"]],
  band:[["border","Border colour"],["raw","Raw cement"],["stone-match","Match the stone"]],
  lobby:[["unpainted","Leave unpainted"],["painted","Paint in wall colour"]]
 };
 const TEAK="#7A5236";
 // Panorama 4656x2968 shown at 2200 px wide; house renders sit at these panorama rects (from design/house-pair/layout.json).
-const PANO={w:4656,h:2968,shown:2200};
-const RECT={a:{x:60,y:480,w:1950,h:2420},b:{x:1880,y:350,w:2170,h:2618}};
+// Straight view = the same photo geometrically straightened (design/house-pair-straight/layout.json), 4200x2700.
+const GEO={
+ photo:{w:4656,h:2968,bg:"pano",dir:"",mask:"alpha",rect:{a:{x:60,y:480,w:1950,h:2420},b:{x:1880,y:350,w:2170,h:2618}}},
+ straight:{w:4200,h:2700,bg:"straight",dir:"s",mask:"salpha",rect:{a:{x:82,y:81,w:1921,h:2565},b:{x:1936,y:278,w:2006,h:2422}}}
+};
+const SHOWN=2200;
 const DEF={scheme:"charcoal-modern",ceil:"border",band:"border",lobby:"unpainted"};
-const st={view:"both",time:"day",same:true,edit:"a",a:{...DEF},b:{...DEF}};
+const st={view:"both",time:"day",angle:"photo",same:true,edit:"a",a:{...DEF},b:{...DEF}};
 let pinned=null, shortlist=[];
 try{shortlist=JSON.parse(localStorage.getItem("halchok-pair-shortlist")||"[]")}catch(e){shortlist=[]}
 
 const sch=id=>SCHEMES.find(s=>s.id===id);
 const lab=(k,v)=>OPTS[k].find(o=>o[0]===v)[1];
-const file=(h,time,c)=>`img/${h}/${time}_${c.scheme}_ceil-${c.ceil}_band-${c.band}_lobby-${c.lobby}.jpg`;
+const file=(h,time,c,dir)=>`img/${dir||""}${h}/${time}_${c.scheme}_ceil-${c.ceil}_band-${c.band}_lobby-${c.lobby}.jpg`;
 const cache=new Map();
 function load(src){
   if(!cache.has(src))cache.set(src,new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Missing image: "+src));i.src=src}));
@@ -200,11 +206,12 @@ async function compose(cv,snap,maxW){
     const w=Math.min(maxW||im.width,im.width), h=Math.round(w*im.height/im.width);
     cv.width=w;cv.height=h;cv.getContext("2d").drawImage(im,0,0,w,h);return;
   }
-  const W=maxW||PANO.shown, k=W/PANO.w, H=Math.round(PANO.h*k);
-  const [bg,ia,ib,ma,mb]=await Promise.all([load(`img/pano-${s.time}.jpg`),load(file("a",s.time,s.a)),load(file("b",s.time,s.b)),load("img/alpha-a.png"),load("img/alpha-b.png")]);
+  const G=GEO[s.angle||"photo"];
+  const W=maxW||SHOWN, k=W/G.w, H=Math.round(G.h*k);
+  const [bg,ia,ib,ma,mb]=await Promise.all([load(`img/${G.bg}-${s.time}.jpg`),load(file("a",s.time,s.a,G.dir)),load(file("b",s.time,s.b,G.dir)),load(`img/${G.mask}-a.png`),load(`img/${G.mask}-b.png`)]);
   cv.width=W;cv.height=H;const g=cv.getContext("2d");g.drawImage(bg,0,0,W,H);
   for(const [h,im,m] of [["a",ia,ma],["b",ib,mb]]){
-    const r=RECT[h], w=Math.round(r.w*k), hh=Math.round(r.h*k);
+    const r=G.rect[h], w=Math.round(r.w*k), hh=Math.round(r.h*k);
     const off=document.createElement("canvas");off.width=w;off.height=hh;const o=off.getContext("2d");
     o.drawImage(im,0,0,w,hh);o.globalCompositeOperation="destination-in";o.drawImage(m,0,0,w,hh);
     g.drawImage(off,Math.round(r.x*k),Math.round(r.y*k));
@@ -212,14 +219,14 @@ async function compose(cv,snap,maxW){
 }
 const descHouse=c=>`${sch(c.scheme).name} · ceilings ${lab("ceil",c.ceil).toLowerCase()} · band ${lab("band",c.band).toLowerCase()} · lobby walls ${c.lobby}`;
 function caption(s){
-  const t=lab("time",s.time);
+  const t=lab("time",s.time)+((s.view==="both"||s.view==="ap")&&s.angle==="straight"?" · straight view":"");
   if(s.view==="a")return `<span><span class="ha">House A</span> · ${t}</span><span><b>${descHouse(s.a)}</b></span>`;
   if(s.view==="b")return `<span><span class="hb">House B</span> · ${t}</span><span><b>${descHouse(s.b)}</b></span>`;
   if(JSON.stringify(s.a)===JSON.stringify(s.b))return `<span>Both houses · ${t} · same colours</span><span><b>${descHouse(s.a)}</b></span>`;
   return `<span>Both houses · ${t}</span><span><span class="ha">A</span> <b>${descHouse(s.a)}</b></span><span><span class="hb">B</span> <b>${descHouse(s.b)}</b></span>`;
 }
-const snap=()=>({view:st.view,time:st.time,a:{...st.a},b:{...st.b}});
-const key=s=>JSON.stringify(s.view==="a"?[s.view,s.time,s.a]:s.view==="b"?[s.view,s.time,s.b]:[s.view,s.time,s.a,s.b]);
+const snap=()=>({view:st.view,time:st.time,angle:st.angle,a:{...st.a},b:{...st.b}});
+const key=s=>JSON.stringify(s.view==="a"?[s.view,s.time,s.a]:s.view==="b"?[s.view,s.time,s.b]:[s.view,s.time,s.angle||"photo",s.a,s.b]);
 
 // Which house(s) the controls change right now
 function targets(){ if(st.view==="a")return["a"]; if(st.view==="b")return["b"]; return st.same?["a","b"]:[st.edit]; }
@@ -256,8 +263,9 @@ async function draw(cv,s,capEl){
 }
 function preload(){
   const hs=(st.view==="a"||st.view==="b")?[st.view]:["a","b"];
-  for(const h of hs)for(const k of ["ceil","band","lobby"])for(const [v] of OPTS[k])load(file(h,st.time,{...st[h],[k]:v})).catch(()=>{});
-  for(const h of hs)load(file(h,st.time==="day"?"night":"day",st[h])).catch(()=>{});
+  const dir=(hs.length===2&&st.angle==="straight")?"s":"";
+  for(const h of hs)for(const k of ["ceil","band","lobby"])for(const [v] of OPTS[k])load(file(h,st.time,{...st[h],[k]:v},dir)).catch(()=>{});
+  for(const h of hs)load(file(h,st.time==="day"?"night":"day",st[h],dir)).catch(()=>{});
 }
 function renderShort(){
   const el=document.getElementById("shortlist");el.innerHTML="";
@@ -268,7 +276,7 @@ function renderShort(){
     const cv=document.createElement("canvas");open.appendChild(cv);
     const sp=document.createElement("span");sp.innerHTML=caption(s).replace(/<[^>]+>/g," ").replace(/\s+/g," ");open.appendChild(sp);
     open.setAttribute("aria-label","Show this option");
-    open.onclick=()=>{st.view=s.view;st.time=s.time;st.a={...s.a};st.b={...s.b};st.same=JSON.stringify(s.a)===JSON.stringify(s.b);render();window.scrollTo({top:0,behavior:"smooth"})};
+    open.onclick=()=>{st.view=s.view;st.time=s.time;st.angle=s.angle||"photo";st.a={...s.a};st.b={...s.b};st.same=JSON.stringify(s.a)===JSON.stringify(s.b);render();window.scrollTo({top:0,behavior:"smooth"})};
     const x=document.createElement("button");x.className="x";x.type="button";x.textContent="×";x.setAttribute("aria-label","Remove from shortlist");
     x.onclick=()=>{shortlist.splice(i,1);saveShort();renderShort();render()};
     d.append(open,x);el.appendChild(d);
@@ -277,8 +285,10 @@ function renderShort(){
 }
 function saveShort(){try{localStorage.setItem("halchok-pair-shortlist",JSON.stringify(shortlist))}catch(e){}}
 function render(){
-  seg("tabs","view",()=>st.view,v=>{st.view=v;if(v==="a"||v==="b")st.edit=v;render()});
+  seg("tabs","view",()=>st.view,v=>{st.view=v;if(v==="a"||v==="b")st.edit=v;if(v==="ap")st.angle="straight";render()});
   seg("segTime","time",()=>st.time,v=>{st.time=v;render()});
+  seg("segAngle","angle",()=>st.angle,v=>{st.angle=v;render()});
+  document.getElementById("segAngle").hidden=!(st.view==="both"||st.view==="ap");
   const c=cur();
   seg("segCeil","ceil",()=>c.ceil,v=>setOpt("ceil",v),v=>`<span class="dot" style="background:${v==="teak"?TEAK:sch(c.scheme).borders}"></span>`);
   seg("segBand","band",()=>c.band,v=>setOpt("band",v));
