@@ -168,6 +168,8 @@ const SCHEMES=[
  {id:"olive-stone",name:"Olive & Stone",walls:"#6F7458",borders:"#EFE8DA",box:"#EFE8DA"},
  {id:"terracotta",name:"Terracotta",walls:"#9A5640",borders:"#F1E8D8",box:"#F1E8D8"},
  {id:"midnight",name:"Midnight",walls:"#3E3D3F",borders:"#ECE5D8",box:"#ECE5D8"},
+ {id:"warm-taupe",name:"Warm Taupe Villa",walls:"#8A7A6A",borders:"#ECE6DC",box:"#ECE6DC",tag:"New · from your photo"},
+ {id:"graphite-white",name:"Graphite & White",walls:"#45484D",borders:"#EDEDEA",box:"#7A7F86",tag:"New · from your photo"},
  {id:"asianpaints-rejected",name:"Asian Paints proposal (8460 / 8454)",walls:"#E6DED4",borders:"#796956",box:"#796956"}
 ];
 const OPTS={
@@ -249,7 +251,7 @@ function schemes(){
     let marks="";
     if(st.view==="both"&&!st.same){if(st.a.scheme===s.id)marks+=`<span class="mk a">A</span>`;if(st.b.scheme===s.id)marks+=`<span class="mk b">B</span>`}
     b.innerHTML=`<div class="marks">${marks}</div><div class="sw" aria-hidden="true"><span style="background:${s.walls}"></span><span style="background:${s.borders}"></span><span style="background:${s.box}"></span></div>
-      <div class="nm">${s.name}</div><div class="hx">Walls ${s.walls} · Borders ${s.borders}${s.box!==s.borders?` · Frame ${s.box}`:""}</div>`;
+      <div class="nm">${s.name}</div>${s.tag?`<div class="hx" style="color:var(--accent);font-weight:600">${s.tag}</div>`:""}<div class="hx">Walls ${s.walls} · Borders ${s.borders}${s.box!==s.borders?` · Frame ${s.box}`:""}</div>`;
     b.onclick=()=>setOpt("scheme",s.id);el.appendChild(b);
   }
 }
