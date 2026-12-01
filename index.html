@@ -35,12 +35,14 @@ header p{margin:6px 0 0;color:var(--muted);max-width:68ch}
 @media (max-width:960px){.layout{grid-template-columns:1fr}}
 .stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:grid;gap:10px;min-width:0}
 @media (max-width:960px){.stage{position:static}}
+.stage.flow{position:static}
 .views{display:grid;gap:10px;grid-template-columns:1fr}
 .views.two{grid-template-columns:1fr 1fr}
 figure{margin:0;background:var(--panel);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);min-width:0}
 .ph{position:relative;background:var(--chip)}
 canvas{display:block;width:100%;height:auto;max-width:100%;transition:opacity .15s ease}
 canvas.loading{opacity:.6}
+.apimg{display:block;width:100%;height:auto;max-width:100%}
 .tag{position:absolute;left:10px;top:10px;background:rgba(15,20,20,.72);color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
 figcaption{padding:10px 12px;font-size:13px;color:var(--muted);display:grid;gap:2px}
 figcaption b{color:var(--fg);font-weight:600}
@@ -51,7 +53,7 @@ button:disabled{cursor:default;opacity:.7}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;font-weight:500;font-size:14px}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-.tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.tabs{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
 .tabs button{border:0;background:transparent;border-radius:7px;padding:7px 14px;font-weight:600;font-size:14px}
 .tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
 .panel{display:grid;gap:20px;min-width:0}
@@ -100,6 +102,10 @@ button:disabled{cursor:default;opacity:.7}
   <div class="layout">
     <section class="stage" aria-label="Preview">
       <div class="views" id="views">
+        <figure id="figAp" hidden>
+          <div class="ph"><img id="imgAp" class="apimg" src="img/asianpaints-proposal.jpg" alt="Asian Paints Foresite proposal, Option 1: cream walls and brown borders on both houses"><span class="tag">Asian Paints proposal</span></div>
+          <figcaption><span><b>Asian Paints “Foresite” Option 1</b> · main surface 8460 Silver Spree · border 8454 Dull Birch</span><span>Their computer drawing, not the real photo. Below: your choice on the real photo.</span></figcaption>
+        </figure>
         <figure>
           <div class="ph"><canvas id="cvMain" width="10" height="10"></canvas><span class="tag" id="tagMain">Your choice</span></div>
           <figcaption id="capMain"></figcaption>
@@ -111,6 +117,7 @@ button:disabled{cursor:default;opacity:.7}
       </div>
       <div class="row">
         <div class="seg" role="group" aria-label="Time of day" id="segTime"></div>
+        <button class="btn" id="btnAp" type="button" hidden>Put Asian Paints colours on our photo</button>
         <button class="btn" id="btnPin" type="button">Pin to compare</button>
         <button class="btn primary" id="btnSave" type="button">Add to shortlist</button>
       </div>
@@ -160,10 +167,10 @@ const SCHEMES=[
  {id:"olive-stone",name:"Olive & Stone",walls:"#6F7458",borders:"#EFE8DA",box:"#EFE8DA"},
  {id:"terracotta",name:"Terracotta",walls:"#9A5640",borders:"#F1E8D8",box:"#F1E8D8"},
  {id:"midnight",name:"Midnight",walls:"#3E3D3F",borders:"#ECE5D8",box:"#ECE5D8"},
- {id:"asianpaints-rejected",name:"Asian Paints (earlier, rejected)",walls:"#E6DED4",borders:"#796956",box:"#796956"}
+ {id:"asianpaints-rejected",name:"Asian Paints proposal (8460 / 8454)",walls:"#E6DED4",borders:"#796956",box:"#796956"}
 ];
 const OPTS={
- view:[["both","Both houses"],["a","House A"],["b","House B"]],
+ view:[["both","Both houses"],["a","House A"],["b","House B"],["ap","Asian Paints proposal"]],
  time:[["day","Day"],["night","Night"]],
  ceil:[["teak","Dark teak"],["border","Same as borders"]],
  band:[["border","Border colour"],["raw","Raw cement"],["stone-match","Match the stone"]],
@@ -248,7 +255,7 @@ async function draw(cv,s,capEl){
   return id;
 }
 function preload(){
-  const hs=st.view==="both"?["a","b"]:[st.view];
+  const hs=(st.view==="a"||st.view==="b")?[st.view]:["a","b"];
   for(const h of hs)for(const k of ["ceil","band","lobby"])for(const [v] of OPTS[k])load(file(h,st.time,{...st[h],[k]:v})).catch(()=>{});
   for(const h of hs)load(file(h,st.time==="day"?"night":"day",st[h])).catch(()=>{});
 }
@@ -265,27 +272,32 @@ function renderShort(){
     const x=document.createElement("button");x.className="x";x.type="button";x.textContent="×";x.setAttribute("aria-label","Remove from shortlist");
     x.onclick=()=>{shortlist.splice(i,1);saveShort();renderShort();render()};
     d.append(open,x);el.appendChild(d);
-    compose(cv,s,s.view==="both"?400:220).catch(()=>{});
+    compose(cv,s,(s.view==="a"||s.view==="b")?220:400).catch(()=>{});
   });
 }
 function saveShort(){try{localStorage.setItem("halchok-pair-shortlist",JSON.stringify(shortlist))}catch(e){}}
 function render(){
-  seg("tabs","view",()=>st.view,v=>{st.view=v;if(v!=="both")st.edit=v;render()});
+  seg("tabs","view",()=>st.view,v=>{st.view=v;if(v==="a"||v==="b")st.edit=v;render()});
   seg("segTime","time",()=>st.time,v=>{st.time=v;render()});
   const c=cur();
   seg("segCeil","ceil",()=>c.ceil,v=>setOpt("ceil",v),v=>`<span class="dot" style="background:${v==="teak"?TEAK:sch(c.scheme).borders}"></span>`);
   seg("segBand","band",()=>c.band,v=>setOpt("band",v));
   seg("segLobby","lobby",()=>c.lobby,v=>setOpt("lobby",v),v=>v==="painted"?`<span class="dot" style="background:${sch(c.scheme).walls}"></span>`:"");
   schemes();
-  const who=document.getElementById("who");who.hidden=st.view!=="both";
+  const pair=st.view==="both"||st.view==="ap";
+  const who=document.getElementById("who");who.hidden=!pair;
+  document.getElementById("figAp").hidden=st.view!=="ap";
+  document.querySelector(".stage").classList.toggle("flow",st.view==="ap");
+  document.getElementById("btnAp").hidden=st.view!=="ap";
   document.getElementById("chkSame").checked=st.same;
   document.getElementById("editRow").hidden=st.same;
   const et=document.getElementById("editTabs");et.innerHTML="";
   for(const h of ["a","b"]){const b=document.createElement("button");b.type="button";b.id=`edit-${h}`;b.textContent=`House ${h.toUpperCase()}`;b.setAttribute("aria-pressed",String(st.edit===h));b.onclick=()=>{st.edit=h;render()};et.appendChild(b)}
   draw(document.getElementById("cvMain"),snap(),document.getElementById("capMain"));
   document.getElementById("figPin").hidden=!pinned;
-  document.getElementById("views").classList.toggle("two",!!pinned&&pinned.view!=="both"&&st.view!=="both");
-  document.getElementById("tagMain").textContent=pinned?"Current":"Your choice";
+  const single=v=>v==="a"||v==="b";
+  document.getElementById("views").classList.toggle("two",!!pinned&&single(pinned.view)&&single(st.view));
+  document.getElementById("tagMain").textContent=st.view==="ap"?"Your choice on the real photo":pinned?"Current":"Your choice";
   if(pinned)draw(document.getElementById("cvPin"),pinned,document.getElementById("capPin"));
   document.getElementById("btnPin").textContent=pinned?"Unpin":"Pin to compare";
   const inList=shortlist.some(s=>key(s)===key(snap()));
@@ -293,6 +305,7 @@ function render(){
   preload();
 }
 document.getElementById("chkSame").onchange=e=>{st.same=e.target.checked;if(st.same)st.b={...st.a};render()};
+document.getElementById("btnAp").onclick=()=>{st.same=true;st.a={...st.a,scheme:"asianpaints-rejected"};st.b={...st.a};render()};
 document.getElementById("btnPin").onclick=()=>{pinned=pinned?null:snap();render()};
 document.getElementById("btnSave").onclick=()=>{const s=snap();if(!shortlist.some(x=>key(x)===key(s))){shortlist.push(s);saveShort();renderShort();render()}};
 render();renderShort();
