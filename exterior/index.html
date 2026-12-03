@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halchok Twin Houses</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="artifact-thumbnail" href="../thumb.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: big preview (sticky) beside the choices; one column on phones. Works offline with system fonts. */
+:root{
+  --bg:#EEF0EE; --panel:#FFFFFF; --fg:#24272A; --muted:#62686D; --line:#D5D9D7;
+  --accent:#2F4A44; --accent-fg:#FFFFFF; --chip:#F5F6F5; --a:#8A5A2B; --b:#2F6F8A;
+  --warn-bg:#FBF1DD; --warn-line:#E2C27F; --warn-fg:#7A4E0B;
+  --shadow:0 1px 2px rgba(20,30,28,.08),0 8px 24px rgba(20,30,28,.06);
+  --display:"Fraunces",Georgia,"Times New Roman",serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15191A; --panel:#1E2325; --fg:#E8EBEA; --muted:#A3AAA8; --line:#333A3C;
+  --accent:#8FC1B4; --accent-fg:#0F1716; --chip:#252B2D; --a:#E0A66B; --b:#7EC3DE; --shadow:0 1px 2px rgba(0,0,0,.4);
+  --warn-bg:#3A2E17; --warn-line:#7A5E2A; --warn-fg:#F2CE85; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15191A; --panel:#1E2325; --fg:#E8EBEA; --muted:#A3AAA8; --line:#333A3C;
+  --accent:#8FC1B4; --accent-fg:#0F1716; --chip:#252B2D; --a:#E0A66B; --b:#7EC3DE; --shadow:0 1px 2px rgba(0,0,0,.4);
+  --warn-bg:#3A2E17; --warn-line:#7A5E2A; --warn-fg:#F2CE85; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1400px;margin:0 auto;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:68ch}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:24px;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:1fr}}
+.stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:grid;gap:10px;min-width:0}
+@media (max-width:960px){.stage{position:static}}
+.stage.flow{position:static}
+.views{display:grid;gap:10px;grid-template-columns:1fr}
+.views.two{grid-template-columns:1fr 1fr}
+figure{margin:0;background:var(--panel);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);min-width:0}
+.ph{position:relative;background:var(--chip)}
+canvas{display:block;width:100%;height:auto;max-width:100%;transition:opacity .15s ease}
+canvas.loading{opacity:.6}
+.apimg{display:block;width:100%;height:auto;max-width:100%}
+.tag{position:absolute;left:10px;top:10px;background:rgba(15,20,20,.72);color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
+figcaption{padding:10px 12px;font-size:13px;color:var(--muted);display:grid;gap:2px}
+figcaption b{color:var(--fg);font-weight:600}
+.ha{color:var(--a);font-weight:600}.hb{color:var(--b);font-weight:600}
+button{font:inherit;cursor:pointer;color:var(--fg)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{cursor:default;opacity:.7}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;font-weight:500;font-size:14px}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.tabs{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.tabs button{border:0;background:transparent;border-radius:7px;padding:7px 14px;font-weight:600;font-size:14px}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.panel{display:grid;gap:20px;min-width:0}
+.who{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.who label{display:flex;gap:10px;align-items:center;font-weight:500;cursor:pointer}
+.who input{width:18px;height:18px;accent-color:var(--accent)}
+.q{display:grid;gap:10px}
+.q h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
+.q .hint{font-size:13px;color:var(--muted);margin:-4px 0 0}
+.schemes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.scheme{display:grid;gap:7px;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:9px;position:relative}
+.scheme[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.sw{display:flex;height:24px;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.sw span{flex:1}.sw span:first-child{flex:2}
+.scheme .nm{font-weight:600;font-size:14px;line-height:1.25}
+.scheme .hx{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.scheme.old{opacity:.82}
+.scheme.old[aria-pressed="true"]{opacity:1}
+.grp{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--fg);margin-top:6px}
+.chip{justify-self:start;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;line-height:18px}
+.chip.rec{background:var(--accent);color:var(--accent-fg)}
+.chip.old{background:var(--warn-bg);color:var(--warn-fg);border:1px solid var(--warn-line)}
+.notice{margin:0 12px 12px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--chip);font-size:13.5px}
+.notice.warn{background:var(--warn-bg);border-color:var(--warn-line)}
+.notice .nt-h{margin:0 0 4px;font-weight:700;color:var(--fg)}
+.notice.warn .nt-h{color:var(--warn-fg)}
+.notice ul{margin:0 0 6px;padding-left:18px;display:grid;gap:3px}
+.notice .nt-f{margin:0;color:var(--muted);font-size:12.5px}
+.marks{position:absolute;right:8px;top:6px;display:flex;gap:3px}
+.mk{font-size:10.5px;font-weight:700;color:#fff;border-radius:4px;padding:0 5px;line-height:17px}
+.mk.a{background:var(--a)}.mk.b{background:var(--b)}
+:root[data-theme="dark"] .mk, .mk{color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2);display:inline-block}
+.shortlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.it{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.it .open{all:unset;cursor:pointer;display:block}
+.it .open:focus-visible{outline:2px solid var(--accent)}
+.it span{display:block;font-size:11.5px;padding:5px 7px;line-height:1.35;color:var(--muted)}
+.it .x{position:absolute;right:4px;top:4px;background:rgba(15,20,20,.7);color:#fff;border:0;border-radius:999px;width:22px;height:22px;font-size:13px;line-height:22px;padding:0}
+.empty{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:12px;margin:0}
+.note{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
+@media (prefers-reduced-motion:reduce){canvas{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Halchok twin houses — colours</h1>
+      <p>House A (left, next to the peach building) and House B (right), shown on the real photo with the new charcoal windows and the yard cleaned up as parking. Schemes are sorted by our colour rules: the stone tower must stand out, warm earthy tones, low heat and fade.</p>
+    </div>
+    <div class="tabs" role="group" aria-label="View" id="tabs"></div>
+  </header>
+
+  <div class="layout">
+    <section class="stage" aria-label="Preview">
+      <div class="views" id="views">
+        <figure id="figAp" hidden>
+          <div class="ph"><img id="imgAp" class="apimg" src="../img/asianpaints-proposal.jpg" alt="Asian Paints Foresite proposal, Option 1: cream walls and brown borders on both houses"><span class="tag">Asian Paints proposal</span></div>
+          <figcaption><span><b>Asian Paints “Foresite” Option 1</b> · main surface 8460 Silver Spree · border 8454 Dull Birch</span><span>Their computer drawing, not the real photo. Below: your choice on the real photo.</span></figcaption>
+        </figure>
+        <figure>
+          <div class="ph"><canvas id="cvMain" width="10" height="10"></canvas><span class="tag" id="tagMain">Your choice</span></div>
+          <figcaption id="capMain"></figcaption>
+          <div class="notice" id="notice" role="note" hidden></div>
+        </figure>
+        <figure id="figPin" hidden>
+          <div class="ph"><canvas id="cvPin" width="10" height="10"></canvas><span class="tag">Pinned</span></div>
+          <figcaption id="capPin"></figcaption>
+        </figure>
+      </div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Time of day" id="segTime"></div>
+        <div class="seg" role="group" aria-label="Photo angle" id="segAngle"></div>
+        <button class="btn" id="btnAp" type="button" hidden>Put Asian Paints colours on our photo</button>
+        <button class="btn" id="btnPin" type="button">Pin to compare</button>
+        <button class="btn primary" id="btnSave" type="button">Add to shortlist</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Choices">
+      <div class="who" id="who">
+        <label><input type="checkbox" id="chkSame" checked> Same colours for both houses</label>
+        <div class="row" id="editRow" hidden>
+          <span style="font-size:13px;color:var(--muted)">Changing:</span>
+          <div class="tabs" role="group" aria-label="House being changed" id="editTabs"></div>
+        </div>
+      </div>
+      <div class="q">
+        <h2>1 · Colour scheme</h2>
+        <p class="hint">Stone contrast = how much lighter or darker the walls are than the stone (L*). The rules need 20 or more, so the stone tower stands out. Heat = how hot and fade-prone the wall is on the sunny front.</p>
+        <div class="schemes" id="schemes"></div>
+      </div>
+      <div class="q" id="qRoof" hidden>
+        <h2>2 · Roof terrace walls (inside)</h2>
+        <p class="hint">Now painted terracotta-red. It is decorative paint, so it can be repainted; keep the granite tops and tile skirting as they are.</p>
+        <div class="seg" role="group" aria-label="Roof terrace walls" id="segRoof"></div>
+      </div>
+      <div class="q" id="qCeil">
+        <h2>2 · Balcony and porch ceilings</h2>
+        <p class="hint">The underside of the balcony and the porch roof.</p>
+        <div class="seg" role="group" aria-label="Ceilings" id="segCeil"></div>
+      </div>
+      <div class="q" id="qBand">
+        <h2>3 · Band across the stone tower</h2>
+        <p class="hint">The ledge between ground and first floor where it crosses the stone.</p>
+        <div class="seg" role="group" aria-label="Band across the stone" id="segBand"></div>
+      </div>
+      <div class="q" id="qLobby">
+        <h2>4 · Ground-floor lobby side walls</h2>
+        <p class="hint">The walls inside the open porch, beside the parking.</p>
+        <div class="seg" role="group" aria-label="Lobby side walls" id="segLobby"></div>
+      </div>
+      <div class="q">
+        <h2>Shortlist</h2>
+        <div id="shortlist" class="shortlist"></div>
+        <p class="empty" id="shortEmpty">Press “Add to shortlist” on the ones you like. The shortlist is kept in this browser only.</p>
+      </div>
+      <p class="note">Colours are design targets: match each to the nearest Asian Paints exterior shade and test a 1 m² patch on a sunny and a shaded wall before buying. These are photo edits; the stone, carved doors and window positions come from the real photo.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+// Grouped and labelled by docs/COLOUR_RULES.md. c = wall-vs-stone lightness gap (L*, need 20 or more either way),
+// heat = heat/fade risk on the sunny front, from the wall LRV (design/research-schemes/scores.json).
+const SCHEMES=[
+ {id:"stone-shadow",name:"Stone Shadow",walls:"#675A49",borders:"#F2EAE0",box:"#F2EAE0",group:"rec",v:"Recommended",c:-20.5,heat:"medium"},
+ {id:"deep-olive-earth",name:"Deep Olive Earth",walls:"#605F4F",borders:"#F2EAE0",box:"#F2EAE0",group:"rec",v:"Recommended",c:-20.0,heat:"medium"},
+ {id:"charcoal-modern",name:"Charcoal Modern",walls:"#5E5A55",borders:"#EEE9E0",box:"#EEE9E0",group:"rec",v:"Keep",c:-20.8,heat:"medium"},
+ {id:"chalk-bronze",name:"Chalk & Bronze",walls:"#F4F0EB",borders:"#61554A",box:"#61554A",ceil:"#F4F0EB",group:"rec",v:"Worth trying",c:19.3,heat:"low",
+  note:["The light walls are just under our contrast target (19.3, we aim for 20), so the dark bronze bands do the job of framing the stone.","It stays the coolest in the sun and fades the least."]},
+ {id:"olive-stone",name:"Olive & Stone",walls:"#6F7458",borders:"#EFE8DA",box:"#EFE8DA",group:"old",v:"Not recommended · see notice",c:-14.7,heat:"medium",
+  note:["The walls are too close to the stone in lightness (contrast 14.7, we need 20), so the stone tower stands out less.","Better version: Deep Olive Earth, the same idea made a little deeper."]},
+ {id:"bright-white",name:"Bright White",walls:"#F2F0EB",borders:"#D9D4CB",box:"#33312F",group:"old",v:"Not recommended · see notice",c:19.2,heat:"low",
+  note:["White walls next to the light beige stone give a weak contrast (19.2), so the stone does not stand out much.","Better version: Chalk & Bronze, which adds bronze bands to frame the stone."]},
+ {id:"warm-taupe",name:"Warm Taupe Villa",walls:"#8A7A6A",borders:"#ECE6DC",box:"#ECE6DC",group:"old",v:"Not recommended · see notice",c:-10.9,heat:"medium",
+  note:["The walls are almost as light as the stone (contrast 10.9, we need 20), so the stone tower blends in. This is the same problem as the Asian Paints cream the family rejected.","The idea from the inspiration photo works better as Stone Shadow."]},
+ {id:"terracotta",name:"Terracotta",walls:"#9A5640",borders:"#F1E8D8",box:"#F1E8D8",group:"old",v:"Not recommended · see notice",c:-16.0,heat:"medium",
+  note:["Sun and UV: the front faces east-southeast and gets strong morning sun until about 1 pm, and Kathmandu's UV is strong all year. Red and orange walls fade the fastest, so it would look patchy sooner and need repainting earlier.","It competes with the maroon carved doors, which should be the one red-brown accent.","The stone contrast is 16 (we need 20)."]},
+ {id:"graphite-white",name:"Graphite & White",walls:"#45484D",borders:"#EDEDEA",box:"#7A7F86",group:"old",v:"Not recommended · see notice",c:-26.4,heat:"high",
+  note:["The cool blue-grey walls clash with the warm beige stone.","Very dark walls get hot and fade faster on the sunny front (heat: high)."]},
+ {id:"midnight",name:"Midnight",walls:"#3E3D3F",borders:"#ECE5D8",box:"#ECE5D8",group:"old",v:"Not recommended · see notice",c:-29.3,heat:"high",
+  note:["The darkest option: the walls get the hottest in the sun and fade the fastest (heat: high).","Its cool violet-black tone clashes with the warm stone."]},
+ {id:"asianpaints-rejected",name:"Asian Paints proposal (8460 / 8454)",walls:"#E6DED4",borders:"#796956",box:"#796956",group:"old",v:"Rejected earlier · see notice",c:15.0,heat:"low",
+  note:["The family rejected this earlier: the cream walls are as light as the stone (contrast 15), so the stone tower disappears into the walls."]}
+];
+const OPTS={
+ view:[["both","Both houses"],["a","House A"],["b","House B"],["hill","From the hill"],["ap","Asian Paints proposal"]],
+ time:[["day","Day"],["night","Night"]],
+ angle:[["photo","Original photo"],["straight","Straight view"]],
+ roof:[["border","Repaint light"],["keep-red","Keep the red"]],
+ ceil:[["teak","Dark teak"],["border","Plain painted"]],
+ band:[["border","Border colour"],["raw","Raw cement"],["stone-match","Match the stone"]],
+ lobby:[["unpainted","Leave unpainted"],["painted","Paint in wall colour"]]
+};
+const TEAK="#7A5236";
+// Panorama 4656x2968 shown at 2200 px wide; house renders sit at these panorama rects (from design/house-pair/layout.json).
+// Straight view = the same photo geometrically straightened (design/house-pair-straight/layout.json), 4200x2700.
+const GEO={
+ photo:{w:4656,h:2968,bg:"pano",dir:"",mask:"alpha",rect:{a:{x:60,y:480,w:1950,h:2420},b:{x:1880,y:350,w:2170,h:2618}}},
+ straight:{w:4200,h:2700,bg:"straight",dir:"s",mask:"salpha",rect:{a:{x:82,y:81,w:1921,h:2565},b:{x:1936,y:278,w:2006,h:2422}}}
+};
+const SHOWN=2200;
+const DEF={scheme:"stone-shadow",ceil:"border",band:"border",lobby:"unpainted"};
+const st={view:"both",time:"day",angle:"photo",roof:"border",same:true,edit:"a",a:{...DEF},b:{...DEF}};
+const hillFile=s=>`../img/hill/${s.a.scheme}_roof-${s.roof||"border"}_side-wall.jpg`;
+let pinned=null, shortlist=[];
+try{shortlist=JSON.parse(localStorage.getItem("halchok-pair-shortlist")||"[]")}catch(e){shortlist=[]}
+
+const sch=id=>SCHEMES.find(s=>s.id===id);
+const lab=(k,v)=>OPTS[k].find(o=>o[0]===v)[1];
+const file=(h,time,c,dir)=>`../img/${dir||""}${h}/${time}_${c.scheme}_ceil-${c.ceil}_band-${c.band}_lobby-${c.lobby}.jpg`;
+const cache=new Map();
+function load(src){
+  if(!cache.has(src))cache.set(src,new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Missing image: "+src));i.src=src}));
+  return cache.get(src);
+}
+async function compose(cv,snap,maxW){
+  const s=snap;
+  if(s.view==="a"||s.view==="b"||s.view==="hill"){
+    const im=await load(s.view==="hill"?hillFile(s):file(s.view,s.time,s[s.view]));
+    const w=Math.min(maxW||im.width,im.width), h=Math.round(w*im.height/im.width);
+    cv.width=w;cv.height=h;cv.getContext("2d").drawImage(im,0,0,w,h);return;
+  }
+  const G=GEO[s.angle||"photo"];
+  const W=maxW||SHOWN, k=W/G.w, H=Math.round(G.h*k);
+  const [bg,ia,ib,ma,mb]=await Promise.all([load(`../img/${G.bg}-${s.time}.jpg`),load(file("a",s.time,s.a,G.dir)),load(file("b",s.time,s.b,G.dir)),load(`../img/${G.mask}-a.png`),load(`../img/${G.mask}-b.png`)]);
+  cv.width=W;cv.height=H;const g=cv.getContext("2d");g.drawImage(bg,0,0,W,H);
+  for(const [h,im,m] of [["a",ia,ma],["b",ib,mb]]){
+    const r=G.rect[h], w=Math.round(r.w*k), hh=Math.round(r.h*k);
+    const off=document.createElement("canvas");off.width=w;off.height=hh;const o=off.getContext("2d");
+    o.drawImage(im,0,0,w,hh);o.globalCompositeOperation="destination-in";o.drawImage(m,0,0,w,hh);
+    g.drawImage(off,Math.round(r.x*k),Math.round(r.y*k));
+  }
+}
+const descHouse=c=>`${sch(c.scheme).name} · ceilings ${lab("ceil",c.ceil).toLowerCase()} · band ${lab("band",c.band).toLowerCase()} · lobby walls ${c.lobby}`;
+function caption(s){
+  const t=lab("time",s.time)+((s.view==="both"||s.view==="ap")&&s.angle==="straight"?" · straight view":"");
+  if(s.view==="hill")return `<span>From the hill (right side) · Day · House B's side wall in the wall colour</span><span><b>${sch(s.a.scheme).name} · roof walls inside: ${lab("roof",s.roof||"border").toLowerCase()}</b></span>`;
+  if(s.view==="a")return `<span><span class="ha">House A</span> · ${t}</span><span><b>${descHouse(s.a)}</b></span>`;
+  if(s.view==="b")return `<span><span class="hb">House B</span> · ${t}</span><span><b>${descHouse(s.b)}</b></span>`;
+  if(JSON.stringify(s.a)===JSON.stringify(s.b))return `<span>Both houses · ${t} · same colours</span><span><b>${descHouse(s.a)}</b></span>`;
+  return `<span>Both houses · ${t}</span><span><span class="ha">A</span> <b>${descHouse(s.a)}</b></span><span><span class="hb">B</span> <b>${descHouse(s.b)}</b></span>`;
+}
+const snap=()=>({view:st.view,time:st.time,angle:st.angle,roof:st.roof,a:{...st.a},b:{...st.b}});
+const key=s=>JSON.stringify(s.view==="hill"?[s.view,s.a.scheme,s.roof||"border"]:s.view==="a"?[s.view,s.time,s.a]:s.view==="b"?[s.view,s.time,s.b]:[s.view,s.time,s.angle||"photo",s.a,s.b]);
+
+// Which house(s) the controls change right now (the hill view shows one scheme on both houses)
+function targets(){ if(st.view==="a")return["a"]; if(st.view==="b")return["b"]; if(st.view==="hill")return st.same?["a","b"]:["a"]; return st.same?["a","b"]:[st.edit]; }
+const cur=()=>st[targets()[0]];
+function setOpt(k,v){for(const h of targets())st[h][k]=v;render()}
+
+function seg(id,k,getVal,onSet,extra){
+  const el=document.getElementById(id);el.innerHTML="";
+  for(const [v,t] of OPTS[k]){
+    const b=document.createElement("button");b.type="button";b.id=`${id}-${v}`;
+    b.innerHTML=(extra?extra(v):"")+t;b.setAttribute("aria-pressed",String(getVal()===v));
+    b.onclick=()=>onSet(v);el.appendChild(b);
+  }
+}
+function schemes(){
+  const el=document.getElementById("schemes");el.innerHTML="";const c=cur();
+  let lastGroup="";
+  for(const s of SCHEMES){
+    if(s.group!==lastGroup){
+      lastGroup=s.group;const h=document.createElement("div");h.className="grp";
+      h.textContent=s.group==="rec"?"Recommended by the colour rules":"Earlier options: still here to compare, but not recommended (pick one to see why)";el.appendChild(h);
+    }
+    const b=document.createElement("button");b.type="button";b.className="scheme"+(s.group==="old"?" old":"");b.id=`scheme-${s.id}`;
+    b.setAttribute("aria-pressed",String(c.scheme===s.id));
+    let marks="";
+    if(st.view==="both"&&!st.same){if(st.a.scheme===s.id)marks+=`<span class="mk a">A</span>`;if(st.b.scheme===s.id)marks+=`<span class="mk b">B</span>`}
+    b.innerHTML=`<div class="marks">${marks}</div><div class="sw" aria-hidden="true"><span style="background:${s.walls}"></span><span style="background:${s.borders}"></span><span style="background:${s.box}"></span></div>
+      <div class="nm">${s.name}</div><div class="chip ${s.group}">${s.v}</div>
+      <div class="hx">Stone contrast ${s.c>0?"+":""}${s.c.toFixed(1)} · heat ${s.heat}</div>
+      <div class="hx">Walls ${s.walls} · Borders ${s.borders}${s.box!==s.borders?` · Frame ${s.box}`:""}</div>`;
+    b.onclick=()=>setOpt("scheme",s.id);el.appendChild(b);
+  }
+}
+let drawId=0;
+async function draw(cv,s,capEl){
+  const id=++drawId;cv.classList.add("loading");
+  try{await compose(cv,s);capEl.innerHTML=caption(s)}
+  catch(e){capEl.textContent=e.message+" — keep the img folder next to this page."}
+  finally{cv.classList.remove("loading")}
+  return id;
+}
+function preload(){
+  if(st.view==="hill"){for(const [r] of OPTS.roof)load(hillFile({...snap(),roof:r})).catch(()=>{});return;}
+  const hs=(st.view==="a"||st.view==="b")?[st.view]:["a","b"];
+  const dir=(hs.length===2&&st.angle==="straight")?"s":"";
+  for(const h of hs)for(const k of ["ceil","band","lobby"])for(const [v] of OPTS[k])load(file(h,st.time,{...st[h],[k]:v},dir)).catch(()=>{});
+  for(const h of hs)load(file(h,st.time==="day"?"night":"day",st[h],dir)).catch(()=>{});
+}
+function renderShort(){
+  const el=document.getElementById("shortlist");el.innerHTML="";
+  document.getElementById("shortEmpty").hidden=shortlist.length>0;
+  shortlist.forEach((s,i)=>{
+    const d=document.createElement("div");d.className="it";
+    const open=document.createElement("button");open.className="open";open.type="button";
+    const cv=document.createElement("canvas");open.appendChild(cv);
+    const sp=document.createElement("span");sp.innerHTML=caption(s).replace(/<[^>]+>/g," ").replace(/\s+/g," ");open.appendChild(sp);
+    open.setAttribute("aria-label","Show this option");
+    open.onclick=()=>{st.view=s.view;st.time=s.time;st.angle=s.angle||"photo";st.roof=s.roof||"border";st.a={...s.a};st.b={...s.b};st.same=JSON.stringify(s.a)===JSON.stringify(s.b);render();window.scrollTo({top:0,behavior:"smooth"})};
+    const x=document.createElement("button");x.className="x";x.type="button";x.textContent="×";x.setAttribute("aria-label","Remove from shortlist");
+    x.onclick=()=>{shortlist.splice(i,1);saveShort();renderShort();render()};
+    d.append(open,x);el.appendChild(d);
+    compose(cv,s,(s.view==="a"||s.view==="b")?220:s.view==="hill"?300:400).catch(()=>{});
+  });
+}
+function saveShort(){try{localStorage.setItem("halchok-pair-shortlist",JSON.stringify(shortlist))}catch(e){}}
+function render(){
+  seg("tabs","view",()=>st.view,v=>{st.view=v;if(v==="a"||v==="b")st.edit=v;if(v==="ap")st.angle="straight";render()});
+  seg("segTime","time",()=>st.time,v=>{st.time=v;render()});
+  seg("segAngle","angle",()=>st.angle,v=>{st.angle=v;render()});
+  document.getElementById("segAngle").hidden=!(st.view==="both"||st.view==="ap");
+  const hill=st.view==="hill";
+  document.getElementById("segTime").hidden=hill;
+  seg("segRoof","roof",()=>st.roof,v=>{st.roof=v;render()});
+  document.getElementById("qRoof").hidden=!hill;
+  for(const id of ["qCeil","qBand","qLobby"])document.getElementById(id).hidden=hill;
+  const c=cur();
+  seg("segCeil","ceil",()=>c.ceil,v=>setOpt("ceil",v),v=>`<span class="dot" style="background:${v==="teak"?TEAK:(sch(c.scheme).ceil||sch(c.scheme).borders)}"></span>`);
+  seg("segBand","band",()=>c.band,v=>setOpt("band",v));
+  seg("segLobby","lobby",()=>c.lobby,v=>setOpt("lobby",v),v=>v==="painted"?`<span class="dot" style="background:${sch(c.scheme).walls}"></span>`:"");
+  schemes();
+  const pair=st.view==="both"||st.view==="ap";
+  const who=document.getElementById("who");who.hidden=!pair;
+  document.getElementById("figAp").hidden=st.view!=="ap";
+  document.querySelector(".stage").classList.toggle("flow",st.view==="ap");
+  document.getElementById("btnAp").hidden=st.view!=="ap";
+  document.getElementById("chkSame").checked=st.same;
+  document.getElementById("editRow").hidden=st.same;
+  const et=document.getElementById("editTabs");et.innerHTML="";
+  for(const h of ["a","b"]){const b=document.createElement("button");b.type="button";b.id=`edit-${h}`;b.textContent=`House ${h.toUpperCase()}`;b.setAttribute("aria-pressed",String(st.edit===h));b.onclick=()=>{st.edit=h;render()};et.appendChild(b)}
+  draw(document.getElementById("cvMain"),snap(),document.getElementById("capMain"));
+  // Important notice for any scheme on screen that is not recommended (or has a caveat)
+  const shownIds=st.view==="a"?[st.a.scheme]:st.view==="b"?[st.b.scheme]:st.view==="hill"?[st.a.scheme]:[...new Set([st.a.scheme,st.b.scheme])];
+  const notes=shownIds.map(sch).filter(s=>s.note);
+  const nt=document.getElementById("notice");nt.hidden=!notes.length;
+  nt.className="notice"+(notes.some(s=>s.group==="old")?" warn":"");
+  nt.innerHTML=notes.map(s=>`<p class="nt-h">${s.group==="old"?"Important notice: we don't recommend":"Note about"} ${s.name}</p>
+    <ul>${s.note.map(t=>`<li>${t}</li>`).join("")}</ul>`).join("")+
+    (notes.some(s=>s.group==="old")?`<p class="nt-f">It stays on this page so you can compare it with the others.</p>`:"");
+  document.getElementById("figPin").hidden=!pinned;
+  const single=v=>v==="a"||v==="b";
+  document.getElementById("views").classList.toggle("two",!!pinned&&single(pinned.view)&&single(st.view));
+  document.getElementById("tagMain").textContent=st.view==="ap"?"Your choice on the real photo":pinned?"Current":"Your choice";
+  if(pinned)draw(document.getElementById("cvPin"),pinned,document.getElementById("capPin"));
+  document.getElementById("btnPin").textContent=pinned?"Unpin":"Pin to compare";
+  const inList=shortlist.some(s=>key(s)===key(snap()));
+  const bs=document.getElementById("btnSave");bs.textContent=inList?"In shortlist ✓":"Add to shortlist";bs.disabled=inList;
+  preload();
+}
+document.getElementById("chkSame").onchange=e=>{st.same=e.target.checked;if(st.same)st.b={...st.a};render()};
+document.getElementById("btnAp").onclick=()=>{st.same=true;st.a={...st.a,scheme:"asianpaints-rejected"};st.b={...st.a};render()};
+document.getElementById("btnPin").onclick=()=>{pinned=pinned?null:snap();render()};
+document.getElementById("btnSave").onclick=()=>{const s=snap();if(!shortlist.some(x=>key(x)===key(s))){shortlist.push(s);saveShort();renderShort();render()}};
+render();renderShort();
+</script>
+</body>
+</html>
